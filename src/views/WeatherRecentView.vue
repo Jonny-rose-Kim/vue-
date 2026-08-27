@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseDashboardCard from '../components/exercise/BaseDashboardCard.vue'
-import { findCityById } from '../data/weatherMock'
+import { findCityById } from '../data/cityList'
 import { useConfigStore } from '../stores/configStore'
 
 // [추가 view] 상세 페이지를 다녀온 기록을 스토어에서 꺼내 보여준다.
@@ -34,7 +34,7 @@ const goDetail = (cityId) => {
 
             <ul v-else>
                 <li v-for="item in recentCities" :key="item.id">
-                    {{ item.name }} ({{ item.status }})
+                    {{ item.name }}
                     <button type="button" @click="goDetail(item.id)">다시 보기</button>
                 </li>
             </ul>

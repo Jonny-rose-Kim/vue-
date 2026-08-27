@@ -1,4 +1,5 @@
 <script setup>
+//서비스 소개 페이지. 
 import { useRouter } from 'vue-router'
 import BaseDashboardCard from '../components/exercise/BaseDashboardCard.vue'
 
