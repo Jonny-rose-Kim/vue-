@@ -158,7 +158,7 @@ Vue 3 실습 과제로 진행한 **Composition API, 컴포넌트 분리, Vue Rou
 ## AI 활용
 
 이 프로젝트에서는 다음 작업에 AI를 활용했습니다.
-
+- 코드 이해 및 주석처리
 - Ant Design Vue 라이브러리를 이용한 UI 디자인
 - 오류 수정
 - API 호출 구조 설계
