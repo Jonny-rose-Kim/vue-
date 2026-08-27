@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, watchEffect, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { ReloadOutlined } from '@ant-design/icons-vue'
 import BaseDashboardCard from '../components/exercise/BaseDashboardCard.vue'
 import SearchBar from '../components/exercise/SearchBar.vue'
 import WeatherCard from '../components/exercise/WeatherCard.vue'
@@ -11,7 +12,7 @@ const router = useRouter()
 
 // 반응형 데이터는 이 화면(부모)이 모두 가지고 있다.
 const searchQuery = ref('')
-const weatherList = ref([]) // 이제 Mock 이 아니라 API 응답으로 채운다
+const weatherList = ref([]) // Mock 이 아니라 API 응답으로 채운다
 const selectedCityInfo = ref(null)
 const message = ref('카드를 클릭하거나 검색해 보세요.')
 
@@ -98,49 +99,70 @@ const handleClickDetail = (city) => {
 
 <template>
     <div class="weather-home">
-        <h1>날씨 대시보드</h1>
-
         <!-- slot 안의 SearchBar 는 부모 스코프에서 평가되므로 여기서 직접 바인딩할 수 있다 -->
         <BaseDashboardCard title="도시 검색">
             <SearchBar :query="searchQuery" @update-query="handleUpdateQuery" />
         </BaseDashboardCard>
 
-        <!-- header 슬롯을 직접 채우므로 title prop 은 넘기지 않는다 -->
         <BaseDashboardCard>
             <template #header>
                 <div class="card-head">
-                    <h2>지역별 날씨 현황</h2>
-                    <span>
-                        <span v-if="updatedAt !== ''" class="sub">{{ updatedAt }} 기준</span>
-                        <button type="button" :disabled="isLoading" @click="loadWeather">
-                            {{ isLoading ? '불러오는 중' : '새로고침' }}
-                        </button>
-                    </span>
+                    <span>지역별 날씨 현황</span>
+                    <a-space>
+                        <a-typography-text v-if="updatedAt !== ''" type="secondary" class="sub">
+                            {{ updatedAt }} 기준
+                        </a-typography-text>
+                        <a-button :loading="isLoading" size="small" @click="loadWeather">
+                            <template #icon><ReloadOutlined /></template>
+                            새로고침
+                        </a-button>
+                    </a-space>
                 </div>
             </template>
 
-            <p v-if="isLoading && weatherList.length === 0">실시간 날씨를 불러오는 중입니다...</p>
+            <a-alert
+                v-if="errorMessage !== ''"
+                :message="errorMessage"
+                type="error"
+                show-icon
+                class="alert"
+            />
+
+            <!-- 로딩 중에는 카드 자리를 미리 잡아 화면이 튀지 않게 한다 -->
+            <a-row v-if="isLoading && weatherList.length === 0" :gutter="[16, 16]">
+                <a-col v-for="n in 5" :key="n" :xs="24" :sm="12" :md="8" :lg="6">
+                    <a-card><a-skeleton active :paragraph="{ rows: 2 }" /></a-card>
+                </a-col>
+            </a-row>
 
             <template v-else>
-                <p v-if="errorMessage !== ''" class="error">{{ errorMessage }}</p>
-
                 <!-- 검색어 상태에 따른 세 갈래 안내 -->
-                <p v-if="searchQuery === ''">전체 도시를 표시합니다. ({{ weatherList.length }}곳)</p>
-                <p v-else-if="filteredWeatherList.length > 0">
+                <a-typography-text v-if="searchQuery === ''" type="secondary">
+                    전체 도시를 표시합니다. ({{ weatherList.length }}곳)
+                </a-typography-text>
+                <a-typography-text v-else-if="filteredWeatherList.length > 0" type="secondary">
                     '{{ searchQuery }}' 검색 결과 {{ filteredWeatherList.length }}곳
-                </p>
-                <p v-else>검색 결과와 일치하는 도시가 없습니다.</p>
+                </a-typography-text>
 
-                <div v-if="filteredWeatherList.length > 0">
-                    <WeatherCard
+                <a-empty v-if="filteredWeatherList.length === 0" description="검색 결과와 일치하는 도시가 없습니다." />
+
+                <a-row v-else :gutter="[16, 16]" class="card-grid">
+                    <a-col
                         v-for="item in filteredWeatherList"
                         :key="item.id"
-                        :city="item"
-                        :selected="selectedCityInfo !== null && selectedCityInfo.id === item.id"
-                        @select-card="handleSelectCard"
-                        @click-detail="handleClickDetail"
-                    />
-                </div>
+                        :xs="24"
+                        :sm="12"
+                        :md="8"
+                        :lg="6"
+                    >
+                        <WeatherCard
+                            :city="item"
+                            :selected="selectedCityInfo !== null && selectedCityInfo.id === item.id"
+                            @select-card="handleSelectCard"
+                            @click-detail="handleClickDetail"
+                        />
+                    </a-col>
+                </a-row>
             </template>
 
             <StatusMessage :text="message" />
@@ -149,23 +171,23 @@ const handleClickDetail = (city) => {
 </template>
 
 <style scoped>
-.weather-home {
-    padding: 10px;
-}
-
 .card-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 .sub {
-    color: gray;
-    margin-right: 5px;
+    font-size: 12px;
 }
 
-.error {
-    border: 1px solid;
-    padding: 5px;
+.alert {
+    margin-bottom: 16px;
+}
+
+.card-grid {
+    margin-top: 12px;
 }
 </style>

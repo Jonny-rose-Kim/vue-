@@ -27,6 +27,13 @@ export const useConfigStore = defineStore('config', {
             this.unit = this.unit === 'celsius' ? 'fahrenheit' : 'celsius'
         },
 
+        // [추가] a-segmented 는 토글이 아니라 '값 선택' 이라 지정형 action 이 필요하다.
+        setUnit(unit) {
+            if (unit === 'celsius' || unit === 'fahrenheit') {
+                this.unit = unit
+            }
+        },
+
         // [추가] 같은 도시는 한 번만 남기고, 가장 최근 것이 앞으로 오게 한다.
         addRecentCity(cityId) {
             const rest = []

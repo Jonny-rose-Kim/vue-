@@ -37,3 +37,8 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# 환경변수 (API 키). .env.example 만 예외로 커밋한다.
+.env
+.env.*
+!.env.example

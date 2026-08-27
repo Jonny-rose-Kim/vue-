@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import BaseDashboardCard from '../components/exercise/BaseDashboardCard.vue'
+import { ArrowLeftOutlined } from '@ant-design/icons-vue'
 import TempBadge from '../components/exercise/TempBadge.vue'
 import { fetchCityWeather } from '../api/weatherApi'
 import { useConfigStore } from '../stores/configStore'
@@ -55,40 +55,61 @@ const goHome = () => {
 
 <template>
     <div class="weather-detail">
-        <h1>상세 기상관측 정보</h1>
+        <a-button type="text" class="back" @click="goHome">
+            <template #icon><ArrowLeftOutlined /></template>
+            대시보드로 돌아가기
+        </a-button>
 
         <!-- 로딩 분기가 없으면 조회되는 동안 '조회 실패' 화면이 번쩍인다 -->
-        <BaseDashboardCard v-if="isLoading" title="조회 중">
-            <p>실시간 날씨를 불러오는 중입니다...</p>
-        </BaseDashboardCard>
+        <a-card v-if="isLoading" title="조회 중">
+            <a-skeleton active />
+        </a-card>
 
-        <BaseDashboardCard v-else-if="city !== null" :title="city.name + ' (' + city.status + ')'">
-            <p>
-                현재 기온: {{ displayTemp }}{{ configStore.unitSymbol }}
-                <!-- 판정 기준은 섭씨라서 원본 temp 를 넘긴다 -->
-                <TempBadge :temp="city.temp" />
-            </p>
-            <p>습도: {{ city.humidity }}%</p>
-            <p>풍속: {{ city.wind }}m/s</p>
-            <p>1시간 강수량: {{ city.rainfall }}mm</p>
-            <p>관측 시각: {{ city.observedAt }}</p>
-            <p class="code">도시 코드: {{ route.params.cityId }}</p>
-        </BaseDashboardCard>
+        <a-card v-else-if="city !== null">
+            <template #title>
+                <a-space>
+                    <span>{{ city.name }}</span>
+                    <TempBadge :temp="city.temp" />
+                </a-space>
+            </template>
 
-        <BaseDashboardCard v-else title="조회 실패">
-            <p>{{ errorMessage }}</p>
-        </BaseDashboardCard>
+            <a-statistic
+                :value="displayTemp"
+                :suffix="configStore.unitSymbol"
+                :value-style="{ fontSize: '40px', fontWeight: 700 }"
+            />
+            <a-typography-text type="secondary">{{ city.status }}</a-typography-text>
 
-        <button type="button" @click="goHome">대시보드로 돌아가기</button>
+            <!-- 화면 폭에 따라 열 수가 자동으로 줄어든다 -->
+            <a-descriptions
+                class="desc"
+                bordered
+                size="small"
+                :column="{ xs: 1, sm: 2, md: 3 }"
+            >
+                <a-descriptions-item label="습도">{{ city.humidity }}%</a-descriptions-item>
+                <a-descriptions-item label="풍속">{{ city.wind }}m/s</a-descriptions-item>
+                <a-descriptions-item label="1시간 강수량">{{ city.rainfall }}mm</a-descriptions-item>
+                <a-descriptions-item label="관측 시각">{{ city.observedAt }}</a-descriptions-item>
+                <a-descriptions-item label="도시 코드">{{ route.params.cityId }}</a-descriptions-item>
+            </a-descriptions>
+        </a-card>
+
+        <a-result v-else status="warning" title="조회 실패" :sub-title="errorMessage">
+            <template #extra>
+                <a-button type="primary" @click="goHome">대시보드로 돌아가기</a-button>
+            </template>
+        </a-result>
     </div>
 </template>
 
 <style scoped>
-.weather-detail {
-    padding: 10px;
+.back {
+    margin-bottom: 12px;
+    padding-left: 0;
 }
 
-.code {
-    color: gray;
+.desc {
+    margin-top: 20px;
 }
 </style>

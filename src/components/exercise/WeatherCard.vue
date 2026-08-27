@@ -9,12 +9,12 @@ const props = defineProps({
     selected: { type: Boolean, default: false },
 })
 
-// 카드 선택과 상세보기를 부모에게 알린다.
+// 카드 선택과 상세보기를 부모에게 알린다. emit 계약은 그대로다.
 const emit = defineEmits(['select-card', 'click-detail'])
 
 const configStore = useConfigStore()
 
-// 과제 4: 스토어의 단위 설정에 맞춰 기온을 변환해 표시한다.
+// 스토어의 단위 설정에 맞춰 기온을 '표시할 때만' 변환한다.
 const displayTemp = computed(() => {
     const rawTemp = props.city.temp // 기본 원본 데이터는 섭씨 숫자
     if (configStore.unit === 'fahrenheit') {
@@ -25,32 +25,57 @@ const displayTemp = computed(() => {
 </script>
 
 <template>
-    <div class="weather-card" :class="{ selected: selected }" @click="emit('select-card', city)">
-        <div>
-            <h3>{{ city.name }} ({{ city.status }})</h3>
-            <p>현재 기온: {{ displayTemp }}{{ configStore.unitSymbol }}</p>
+    <a-card
+        hoverable
+        class="weather-card"
+        :class="{ selected: selected }"
+        @click="emit('select-card', city)"
+    >
+        <template #title>
+            <span class="city-name">{{ city.name }}</span>
+        </template>
 
+        <template #extra>
+            <!-- .stop 이 없으면 카드 선택까지 같이 발생한다 -->
+            <a-button type="link" size="small" @click.stop="emit('click-detail', city)">
+                상세보기
+            </a-button>
+        </template>
+
+        <a-statistic
+            :value="displayTemp"
+            :suffix="configStore.unitSymbol"
+            :value-style="{ fontSize: '30px', fontWeight: 600 }"
+        />
+
+        <div class="meta">
             <!-- 판정 기준은 섭씨라서 변환값이 아닌 원본 temp 를 넘긴다 -->
             <TempBadge :temp="city.temp" />
+            <a-typography-text type="secondary">{{ city.status }}</a-typography-text>
         </div>
-
-        <!-- .stop 이 없으면 카드 선택까지 같이 발생한다 -->
-        <button type="button" @click.stop="emit('click-detail', city)">상세보기</button>
-    </div>
+    </a-card>
 </template>
 
 <style scoped>
 .weather-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border: 1px solid;
-    padding: 10px;
-    margin-bottom: 10px;
     cursor: pointer;
+    height: 100%;
 }
 
+/* 선택된 카드는 테두리로 구분한다 */
 .selected {
-    border-width: 3px;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.15);
+}
+
+.city-name {
+    font-weight: 600;
+}
+
+.meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
 }
 </style>

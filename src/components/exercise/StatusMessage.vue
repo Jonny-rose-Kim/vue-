@@ -6,13 +6,11 @@ defineProps({
 </script>
 
 <template>
-    <p class="status-message">{{ text }}</p>
+    <a-alert class="status-message" :message="text" type="info" show-icon />
 </template>
 
 <style scoped>
 .status-message {
-    border-top: 1px solid;
-    padding-top: 10px;
-    text-align: center;
+    margin-top: 16px;
 }
 </style>

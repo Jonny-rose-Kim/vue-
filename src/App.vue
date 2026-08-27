@@ -1,45 +1,100 @@
 <script setup>
-// 예전 실습 컴포넌트는 components/1일차 ~ 3일차 에 그대로 남아 있다.
-// 지금은 라우터가 화면을 결정하므로 여기서 직접 import 하지 않는다.
-import { RouterLink, RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { CloudOutlined } from '@ant-design/icons-vue'
 import UnitToggler from './components/exercise/UnitToggler.vue'
+
+const route = useRoute()
+
+// 현재 주소에 해당하는 메뉴를 강조한다.
+// '/weather/city_01' 처럼 상세로 들어가면 대시보드 메뉴를 켜 둔다.
+const selectedKeys = computed(() => {
+    if (route.path.startsWith('/about')) return ['/about']
+    if (route.path.startsWith('/recent')) return ['/recent']
+    return ['/']
+})
 </script>
 
 <template>
-    <header>
-        <nav>
-            <RouterLink to="/">날씨 대시보드</RouterLink>
-            <RouterLink to="/about">서비스 소개</RouterLink>
-            <RouterLink to="/recent">최근 조회</RouterLink>
-        </nav>
+    <a-layout class="app-layout">
+        <a-layout-header class="app-header">
+            <div class="brand">
+                <CloudOutlined />
+                <span class="brand-name">날씨 대시보드</span>
+            </div>
 
-        <!-- Navigation Bar 옆에 단위 변경 영역 -->
-        <UnitToggler />
-    </header>
+            <a-menu mode="horizontal" theme="dark" :selected-keys="selectedKeys" class="app-menu">
+                <a-menu-item key="/">
+                    <RouterLink to="/">대시보드</RouterLink>
+                </a-menu-item>
+                <a-menu-item key="/about">
+                    <RouterLink to="/about">서비스 소개</RouterLink>
+                </a-menu-item>
+                <a-menu-item key="/recent">
+                    <RouterLink to="/recent">최근 조회</RouterLink>
+                </a-menu-item>
+            </a-menu>
 
-    <main>
-        <RouterView />
-    </main>
+            <!-- Navigation Bar 옆에 단위 변경 영역 -->
+            <UnitToggler />
+        </a-layout-header>
+
+        <a-layout-content class="app-content">
+            <div class="content-inner">
+                <RouterView />
+            </div>
+        </a-layout-content>
+
+        <a-layout-footer class="app-footer">
+            SKALA Vue 실습 · 데이터 제공 OpenWeatherMap
+        </a-layout-footer>
+    </a-layout>
 </template>
 
 <style scoped>
-header {
+.app-layout {
+    min-height: 100vh;
+}
+
+.app-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid;
-    padding-bottom: 10px;
-    margin-bottom: 20px;
+    gap: 16px;
+    padding: 0 16px;
 }
 
-nav {
+.brand {
     display: flex;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-/* '/' 는 모든 경로의 접두사라 router-link-active 가 항상 붙는다. 정확히 일치할 때만 표시 */
-nav a.router-link-exact-active {
-    font-weight: bold;
-    text-decoration: underline;
+/* 좁은 화면에서는 브랜드 글자를 숨겨 메뉴 자리를 확보한다 */
+@media (max-width: 575px) {
+    .brand-name {
+        display: none;
+    }
+}
+
+.app-menu {
+    flex: 1;
+    min-width: 0;
+}
+
+.app-content {
+    padding: 24px 16px;
+}
+
+.content-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.app-footer {
+    text-align: center;
 }
 </style>

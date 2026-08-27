@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { RightOutlined } from '@ant-design/icons-vue'
 import BaseDashboardCard from '../components/exercise/BaseDashboardCard.vue'
 import { findCityById } from '../data/cityList'
 import { useConfigStore } from '../stores/configStore'
@@ -27,27 +28,22 @@ const goDetail = (cityId) => {
 
 <template>
     <div class="weather-recent">
-        <h1>최근 조회한 도시</h1>
-
         <BaseDashboardCard :title="'조회 기록 ' + configStore.recentCount + '건'">
-            <p v-if="recentCities.length === 0">아직 상세보기를 누른 도시가 없습니다.</p>
+            <a-empty v-if="recentCities.length === 0" description="아직 상세보기를 누른 도시가 없습니다." />
 
-            <ul v-else>
-                <li v-for="item in recentCities" :key="item.id">
-                    {{ item.name }}
-                    <button type="button" @click="goDetail(item.id)">다시 보기</button>
-                </li>
-            </ul>
+            <a-list v-else :data-source="recentCities">
+                <template #renderItem="{ item }">
+                    <a-list-item>
+                        <a-list-item-meta :title="item.name" :description="'도시 코드: ' + item.id" />
+                        <template #actions>
+                            <a-button type="link" @click="goDetail(item.id)">
+                                다시 보기
+                                <RightOutlined />
+                            </a-button>
+                        </template>
+                    </a-list-item>
+                </template>
+            </a-list>
         </BaseDashboardCard>
     </div>
 </template>
-
-<style scoped>
-.weather-recent {
-    padding: 10px;
-}
-
-li {
-    margin-bottom: 5px;
-}
-</style>

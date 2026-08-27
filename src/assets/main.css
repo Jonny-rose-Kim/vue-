@@ -1,27 +1,10 @@
-@import './base.css';
+/*
+  Ant Design 의 reset.css 가 기본 스타일을 담당한다.
+  Vue 스캐폴딩이 넣어 준 base.css(색상 변수, body 폰트, 2단 그리드)는
+  antd 테마와 충돌해서 걷어냈다. 원본은 main.css.bak / base.css 참고.
+*/
+@import 'ant-design-vue/dist/reset.css';
 
 #app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+  min-height: 100vh;
 }
-
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
-}
-
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
-}
-
-/*
-  스캐폴딩 기본값이던 2단 그리드(#app { display:grid; grid-template-columns:1fr 1fr })는
-  네비게이션 바 + RouterView 구조와 맞지 않아 제거했다. 원본은 main.css.bak 참고.
-*/
