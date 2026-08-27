@@ -1,38 +1,179 @@
-# skala-vue
+# 날씨 대시보드 (SKALA Vue 실습)
 
-This template should help get you started developing with Vue 3 in Vite.
+OpenWeatherMap API로 국내 주요 도시의 실시간 날씨를 조회하는 대시보드입니다.
 
-## Recommended IDE Setup
+Vue 3 실습 과제로 진행한 **Composition API, 컴포넌트 분리, Vue Router, Pinia** 네 단계를 각각의 예제로 남기지 않고 하나의 애플리케이션으로 통합했습니다. 이후 Mock 데이터를 실제 API 호출로 교체하고, Ant Design Vue로 반응형 UI를 입힌 뒤 Vercel에 배포했습니다.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+**배포 주소** — https://vueweatherskala-h447er6vz-all-is-well.vercel.app
 
-## Recommended Browser Setup
+## 기술 스택
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+| 구분 | 사용 기술 |
+| --- | --- |
+| 프레임워크 | Vue 3 (Composition API, `<script setup>`) |
+| 빌드 도구 | Vite |
+| 라우팅 | Vue Router |
+| 상태 관리 | Pinia |
+| HTTP 통신 | axios |
+| UI | Ant Design Vue |
+| 코드 품질 | ESLint (flat config) |
+| 배포 | Vercel |
 
-## Customize configuration
+---
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## 전체 파이프라인
 
-## Project Setup
+데이터가 외부 API에서 출발해 화면의 개별 컴포넌트까지 도달하는 경로입니다.
 
-```sh
-npm install
-```
+![전체 파이프라인](docs/pipeline.jpeg)
 
-### Compile and Hot-Reload for Development
+가운데 가로선을 기준으로 위쪽은 데이터를 가져오는 영역, 아래쪽은 화면을 그리는 영역입니다. 실선은 항상 연결된 경로를, 점선은 필요할 때만 호출되는 경로를 나타냅니다. 초록색으로 표시한 `ConfigStore.js`는 부모-자식 관계를 거치지 않고 어느 컴포넌트에서든 접근하는 전역 상태입니다.
 
-```sh
-npm run dev
-```
+흐름을 문장으로 정리하면 다음과 같습니다.
 
-### Compile and Minify for Production
+1. `weatherApi.js`가 `cityList.js`의 좌표를 사용해 OpenWeatherMap에 요청을 보냅니다.
+2. 응답을 `toCityItem()`으로 변환해 애플리케이션이 사용하는 형태로 맞춥니다.
+3. `WeatherHomeView`가 변환된 목록을 받아 상태로 보관합니다.
+4. 자식 컴포넌트에는 props로 내려보내고, 사용자 동작은 emits로 다시 올려받습니다.
+5. 단위 설정처럼 여러 화면이 공유하는 값은 props 대신 `configStore`를 거칩니다.
 
-```sh
-npm run build
-```
+---
+
+## 폴더 및 파일 구조
+
+### 진입점과 설정
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/main.js` | Vue 앱을 생성하고 Pinia와 Router를 등록한 뒤 `#app`에 마운트합니다. |
+| `src/App.vue` | 모든 화면에 공통으로 보이는 레이아웃입니다. 상단 헤더, 내비게이션 메뉴, 단위 전환 영역, `<RouterView />`를 배치합니다. |
+| `vite.config.js` | Vite 설정입니다. `unplugin-vue-components`로 Ant Design 컴포넌트를 자동 등록해 실제 사용한 컴포넌트만 번들에 포함되도록 했습니다. |
+| `eslint.config.js` | ESLint flat config입니다. 검사 대상과 제외 경로, 프로젝트 규칙을 정의합니다. |
+| `vercel.json` | Vercel 배포 설정입니다. 모든 경로를 `index.html`로 rewrite해 새로고침 시 404가 발생하지 않도록 합니다. |
+| `.env.example` | 필요한 환경변수의 이름을 기록해 둔 템플릿입니다. 실제 키 값은 담지 않습니다. |
+
+### 데이터와 통신
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/data/cityList.js` | 화면에 표시할 도시 명단입니다. 도시 코드, 한글 이름, 위경도를 보관하며 `findCityById()`로 개별 도시를 조회합니다. |
+| `src/api/weatherApi.js` | 외부 API와 통신하는 유일한 파일입니다. `fetchAllWeather()`로 전체 도시를 조회하고, `fetchCityWeather()`로 한 도시를 조회하며, `toCityItem()`으로 응답을 내부 형식으로 변환합니다. |
+
+### 상태 관리
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/stores/configStore.js` | 여러 화면이 공유하는 전역 상태입니다. 온도 단위(`unit`)와 상세 페이지 조회 기록(`recentCityIds`)을 보관하고, 단위 기호를 반환하는 getter와 단위를 변경하는 action을 제공합니다. |
+
+### 라우팅
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/router/index.js` | 라우트 규칙을 정의합니다. 첫 화면을 제외한 나머지는 지연 로딩으로 불러오고, 상세 페이지는 `:cityId` 동적 경로를, 정의되지 않은 주소는 Catch-all 라우트를 사용합니다. |
+
+### 화면 단위 컴포넌트
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/views/WeatherHomeView.vue` | 메인 대시보드입니다. 검색어, 날씨 목록, 선택된 도시, 로딩 및 오류 상태를 모두 이 파일이 소유하며, 자식 컴포넌트가 올려보낸 이벤트를 처리합니다. |
+| `src/views/WeatherDetailView.vue` | 도시 상세 페이지입니다. 주소의 `cityId`를 받아 마운트 시점에 해당 도시의 날씨를 조회하고, 습도와 풍속 등 관측 정보를 함께 표시합니다. |
+| `src/views/WeatherAboutView.vue` | 서비스 소개와 사용 기술을 정리한 정적 페이지입니다. |
+| `src/views/WeatherRecentView.vue` | 상세 페이지를 열람한 도시 기록을 스토어에서 읽어 보여주는 추가 화면입니다. |
+| `src/views/NotFoundView.vue` | 정의되지 않은 경로로 접근했을 때 표시되는 404 화면입니다. |
+
+### 재사용 컴포넌트
+
+`src/components/exercise/` 아래의 컴포넌트는 모두 데이터를 직접 소유하지 않습니다. props로 받은 값을 표시하고, 사용자 동작이 발생하면 emits로 부모에게 알리는 역할만 담당합니다.
+
+| 파일 | 역할 |
+| --- | --- |
+| `BaseDashboardCard.vue` | 검색 영역과 목록 영역이 공유하는 카드 외형입니다. 내용은 slot으로 부모가 채웁니다. |
+| `SearchBar.vue` | 검색 입력창입니다. 검색어를 props로 받아 표시하고, 입력이 발생하면 `update-query` 이벤트로 부모에게 전달합니다. |
+| `WeatherCard.vue` | 도시 한 곳의 날씨 카드입니다. 도시 객체를 props로 받고, 카드 선택은 `select-card`, 상세보기는 `click-detail` 이벤트로 알립니다. 단위 설정에 맞춰 표시할 기온을 계산합니다. |
+| `TempBadge.vue` | 기온에 따라 무더움, 더움, 선선함, 쌀쌀함을 판정해 태그로 표시합니다. |
+| `StatusMessage.vue` | 화면 하단의 안내 문구를 표시합니다. |
+| `UnitToggler.vue` | 섭씨와 화씨를 전환하는 버튼입니다. props를 거치지 않고 스토어에 직접 연결됩니다. |
+
+`src/components/practice/Test.vue`는 초기 문법 학습 과정에서 작성한 파일로, 현재 애플리케이션에서는 사용하지 않지만 학습 기록으로 남겨두었습니다.
+
+---
+
+## 실습 항목별 구현 내용
+
+### Composition API — 반응형 상태와 감시
+
+`WeatherHomeView.vue`에 구현했습니다.
+
+- `ref()`로 검색어, 날씨 목록, 선택된 도시, 안내 문구를 반응형 상태로 정의했습니다.
+- `computed()`로 검색어와 일치하는 도시만 걸러낸 `filteredWeatherList`를 만들었습니다. 검색어가 비어 있으면 문자열 `includes`의 특성상 전체 목록이 반환되므로 별도 분기가 필요하지 않습니다.
+- `watch()`로 선택된 도시를 감시해 상태 문구를 갱신하고 콘솔에 기록합니다. 감시 대상이 명확할 때 사용했습니다.
+- `watchEffect()`로 검색어 변화를 추적합니다. 의존성을 자동으로 수집하는 특성을 활용해 검색어와 필터 결과를 함께 기록합니다.
+
+### 컴포넌트 — props, emits, slot
+
+기능을 그대로 유지한 채 화면을 여섯 개의 컴포넌트로 분리했습니다.
+
+- 모든 반응형 데이터는 부모인 `WeatherHomeView`가 소유하고, 자식은 표시만 담당합니다. 값이 바뀌는 지점이 한 곳으로 모여 흐름을 추적하기 쉽습니다.
+- `BaseDashboardCard`는 slot으로 내용을 받습니다. slot에 전달된 컴포넌트는 화면상으로는 카드 안에 있지만 부모 스코프에서 평가되므로, `WeatherHomeView`에서 `SearchBar`와 `WeatherCard`에 직접 바인딩할 수 있습니다.
+- 과제에서 요구한 네 개 외에 `TempBadge`와 `StatusMessage`를 추가로 분리했습니다.
+- 각 컴포넌트의 스타일은 `<style scoped>`로 분리해 서로 영향을 주지 않도록 했습니다.
+
+### Vue Router — 지연 로딩과 동적 경로
+
+- 첫 화면인 `WeatherHomeView`는 즉시 로딩하고, 나머지 화면은 `() => import()`로 지연 로딩합니다. 빌드 결과에서 화면별로 청크가 분리되는 것을 확인했습니다.
+- 상세 페이지는 `/weather/:cityId` 동적 경로를 사용하며, 마운트 시점에 파라미터로 해당 도시를 조회합니다.
+- 정의되지 않은 주소는 `/:pathMatch(.*)*` Catch-all 라우트가 받아 404 화면을 표시합니다.
+- 상세보기 버튼은 `alert` 대신 `router.push()`로 이동하도록 구현했습니다.
+
+### Pinia — 전역 단위 설정
+
+- `state`에 온도 단위를 보관하고, `getters`로 단위 기호(℃ / ℉)와 한글 라벨을 제공하며, `actions`로 단위를 변경합니다.
+- 단위 전환 버튼은 헤더에, 값을 사용하는 곳은 카드와 상세 페이지에 있어 서로 부모-자식 관계가 아닙니다. props로 전달하려면 여러 단계를 거쳐야 하므로 스토어를 사용했습니다.
+- 요구사항 외에 최근 조회한 도시를 기록하는 상태와 action을 추가하고, 이를 보여주는 화면을 별도로 만들었습니다.
+
+### 확장 구현
+
+- **실시간 API 연동** — Mock 데이터를 OpenWeatherMap 실제 응답으로 교체했습니다.
+- **Ant Design Vue** — 반응형 UI를 적용했습니다.
+- **ESLint** — 코드 품질 검사를 도입했습니다.
+- **Vercel 배포** — 환경변수와 SPA 라우팅을 설정해 배포했습니다.
+
+---
+
+## 구현하면서 신경 쓴 부분
+
+**온도 단위는 표시할 때만 변환합니다.** 내부에 보관하는 `temp`는 항상 섭씨 원본입니다. `TempBadge`의 판정 기준이 섭씨 30도와 25도이므로, 화씨로 변환된 값을 넘기면 모든 도시가 무더움으로 표시됩니다. 그래서 카드에는 변환된 값을 보여주면서도 `TempBadge`에는 `city.temp`를 그대로 전달합니다.
+
+**API 응답을 그대로 사용하지 않고 한 번 변환합니다.** `toCityItem()`이 응답을 기존 형식으로 맞춰주기 때문에, API를 연동하면서 자식 컴포넌트를 하나도 수정하지 않았습니다. 도시 이름은 응답의 `name`이 영문이라 검색이 동작하지 않으므로 `cityList.js`의 한글 이름을 사용합니다.
+
+**여러 도시를 동시에 조회합니다.** 반복문 안에서 `await`하면 도시 수만큼 시간이 누적되므로 `Promise.allSettled()`로 병렬 요청합니다. `allSettled`를 선택한 덕분에 일부 도시가 실패해도 나머지는 정상적으로 표시되고, 실패한 도시명만 따로 안내합니다.
+
+**로딩 상태를 분기했습니다.** API 연동 이후에는 화면이 먼저 그려지고 데이터가 나중에 도착합니다. 이 구간을 처리하지 않으면 목록이 비었다가 갑자기 나타나거나, 상세 페이지에서 조회 실패 화면이 잠깐 스쳐 지나갑니다. 목록에는 스켈레톤을, 상세 페이지에는 별도 분기를 두었습니다.
+
+**이벤트 전파를 제어했습니다.** 상세보기 버튼은 카드 안에 있어 그대로 두면 클릭이 카드 선택까지 함께 발생합니다. `@click.stop`으로 전파를 막았습니다.
+
+**환경변수는 빌드 시점에 주입됩니다.** Vite는 `VITE_` 접두사가 붙은 값을 빌드할 때 코드에 직접 넣습니다. 따라서 배포 후 환경변수를 추가하더라도 기존 빌드에는 반영되지 않으며, 반드시 재배포해야 합니다. 실제 배포 과정에서 이 문제로 401 오류를 겪었고, 번들에 값이 `undefined`로 들어간 것을 확인한 뒤 재배포로 해결했습니다.
+
+**API 키는 저장소에 포함하지 않습니다.** `.gitignore`에 `.env` 계열을 제외하도록 설정하고, 변수 이름만 담은 `.env.example`을 대신 커밋했습니다. 다만 프론트엔드 특성상 빌드된 결과물에는 키가 포함되므로, 완전히 숨기려면 서버를 경유하는 구조가 필요합니다.
+
+---
+
+## 향후 개선하고 싶은 부분
+
+구현하면서 인지했지만 이번 범위에서는 다루지 않은 항목입니다.
+
+**온도 변환 로직의 중복** — 단위에 맞춰 기온을 계산하는 `displayTemp`가 `WeatherCard.vue`와 `WeatherDetailView.vue`에 거의 같은 형태로 존재합니다. `useDisplayTemp()` 같은 Composable로 분리하면 한 곳에서 관리할 수 있습니다. 화면이 더 늘어나면 분리하는 편이 낫습니다.
+
+**API 키 노출** — 환경변수로 분리해 저장소에는 포함되지 않지만, 빌드 결과물에는 값이 그대로 들어갑니다. 프론트엔드만으로는 막을 수 없는 부분이라, 완전히 숨기려면 Vercel Serverless Function을 두고 서버에서 API를 호출하는 구조로 바꿔야 합니다.
+
+**도시 목록의 확장성** — 현재 다섯 개 도시의 좌표를 코드에 직접 적어두었습니다. 사용자가 도시를 직접 추가하는 기능을 넣는다면 OpenWeatherMap의 Geocoding API로 좌표를 조회하고, 목록 자체를 스토어에서 관리하는 방식이 적합합니다.
+
+**날씨 아이콘** — API 응답에 아이콘 코드(`weather[0].icon`)가 포함되어 있지만 아직 사용하지 않았습니다. 텍스트로만 표시 중인 날씨 상태를 아이콘과 함께 보여주면 정보를 더 빠르게 파악할 수 있습니다.
+
+## AI 활용
+
+이 프로젝트에서는 다음 작업에 AI를 활용했습니다.
+
+- Ant Design Vue 라이브러리를 이용한 UI 디자인
+- 오류 수정
+- API 호출 구조 설계
